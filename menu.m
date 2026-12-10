@@ -60,13 +60,22 @@ static UIButton *button(UIView *v, CGRect f, NSString *title, SEL action) {
  [b addTarget:target action:action forControlEvents:UIControlEventTouchUpInside]; [v addSubview:b]; return b;
 }
 static void install(void) {
- if(badge) return;
  UIWindow *w=nil;
  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
   if (![scene isKindOfClass:UIWindowScene.class]) continue;
   for (UIWindow *candidate in ((UIWindowScene *)scene).windows) if(candidate.isKeyWindow){w=candidate;break;}
   if(w)break;
  }
+ if (!w) w=UIApplication.sharedApplication.keyWindow;
+ if (!w) {
+  for (UIWindow *candidate in UIApplication.sharedApplication.windows) {
+   if (!candidate.hidden && candidate.alpha > 0.01 && candidate.bounds.size.width >= 200 && candidate.windowLevel == UIWindowLevelNormal) { w=candidate; break; }
+  }
+ }
+ if (badge && badge.superview == w) {
+  [w bringSubviewToFront:panel]; [w bringSubviewToFront:badge]; return;
+ }
+ if (badge) { [panel removeFromSuperview]; [badge removeFromSuperview]; panel=nil; badge=nil; }
  if(!w||w.bounds.size.width<200) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW,1500000000LL),dispatch_get_main_queue(),^{install();});return; }
  target=[LEMMenuTarget new]; CGRect bounds=w.bounds;
  CGFloat width=MIN(310,bounds.size.width-24), height=MIN(300,bounds.size.height-24);
@@ -74,7 +83,7 @@ static void install(void) {
  panel.backgroundColor=color(.045,.09,.14);panel.layer.cornerRadius=15;panel.clipsToBounds=YES;
  panel.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin|UIViewAutoresizingFlexibleTopMargin|UIViewAutoresizingFlexibleBottomMargin;
  [w addSubview:panel];
- UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(14,8,width-85,30)];title.text=@"LEM V4 • TEST";title.textColor=UIColor.whiteColor;title.font=[UIFont boldSystemFontOfSize:18];[panel addSubview:title];
+ UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(14,8,width-85,30)];title.text=@"LEM V4.1 • TEST";title.textColor=UIColor.whiteColor;title.font=[UIFont boldSystemFontOfSize:18];[panel addSubview:title];
  button(panel,CGRectMake(width-64,8,52,30),@"Đóng",@selector(toggle));
  report=[[UITextView alloc] initWithFrame:CGRectMake(12,44,width-24,height-100)];report.editable=NO;report.backgroundColor=UIColor.clearColor;report.textColor=UIColor.whiteColor;report.font=[UIFont systemFontOfSize:13];[panel addSubview:report];
  button(panel,CGRectMake(12,height-46,(width-36)/2,35),@"Kiểm tra",@selector(scan));button(panel,CGRectMake(width/2+6,height-46,(width-36)/2,35),@"Sao chép log",@selector(copyReport));
@@ -82,5 +91,5 @@ static void install(void) {
  badge=button(w,CGRectMake(bounds.size.width-76,48,62,36),@"LEM",@selector(toggle));badge.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleBottomMargin;
 }
 __attribute__((constructor)) static void start(void) {
- dispatch_after(dispatch_time(DISPATCH_TIME_NOW,3000000000LL),dispatch_get_main_queue(),^{install();});
+ dispatch_after(dispatch_time(DISPATCH_TIME_NOW,3000000000LL),dispatch_get_main_queue(),^{install(); [NSTimer scheduledTimerWithTimeInterval:2.0 repeats:YES block:^(NSTimer *timer){ install(); }];});
 }
