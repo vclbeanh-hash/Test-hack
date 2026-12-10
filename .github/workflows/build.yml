@@ -1,0 +1,19 @@
+name: Build LEM V4 Diagnostic
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install dpkg
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LEM-V4-Diagnostic-rootless
+          path: out/*.deb
+          if-no-files-found: error
